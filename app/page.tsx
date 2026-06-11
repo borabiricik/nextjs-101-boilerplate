@@ -1,65 +1,105 @@
-import Image from "next/image";
+// The landing page — a table of contents for the session.
+// This is a Server Component (the default in the App Router): it renders
+// on the server and ships zero JavaScript for itself to the browser.
 
-export default function Home() {
+import Link from "next/link";
+import { auth } from "@/auth";
+
+const topics = [
+  {
+    title: "Authentication",
+    items: [
+      "NextAuth.js setup → auth.ts, auth.config.ts",
+      "Credentials provider → auth.ts (authorize)",
+      "Session management → JWT cookie, auth() helper",
+      "Route protection → proxy.ts (middleware)",
+    ],
+  },
+  {
+    title: "Data & Mutations",
+    items: [
+      "SQLite setup → lib/db.ts",
+      "CRUD → app/actions/notes.ts + lib/notes.ts",
+      '"use server" & form actions → app/actions/*',
+      "revalidatePath & useActionState → components/*-form.tsx",
+      "useOptimistic → components/notes-list.tsx",
+    ],
+  },
+  {
+    title: "API & Rendering",
+    items: [
+      "Route Handlers → app/api/notes/route.ts",
+      "GET, POST, PUT, DELETE → app/api/notes/[id]/route.ts",
+      "Static vs Dynamic → /demo/static, /demo/dynamic",
+      "Caching (ISR) → /demo/revalidate",
+      "Error handling → /demo/error, dashboard/error.tsx",
+    ],
+  },
+];
+
+export default async function HomePage() {
+  // auth() reads the session on the server — no client JS involved.
+  const session = await auth();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+      <h1 className="text-3xl font-bold">Modern Next.js Development</h1>
+      <p className="mt-2 text-zinc-600 dark:text-zinc-400">
+        A hands-on Next.js boilerplate — every session topic lives in this
+        codebase as working code.
+      </p>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        {session?.user ? (
+          <Link
+            href="/dashboard"
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            Go to dashboard →
+          </Link>
+        ) : (
+          <>
+            <Link
+              href="/login"
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/register"
+              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+            >
+              Create account
+            </Link>
+          </>
+        )}
+        <Link
+          href="/demo/static"
+          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+        >
+          Rendering demos
+        </Link>
+      </div>
+
+      <div className="mt-12 grid gap-6 sm:grid-cols-3">
+        {topics.map((topic) => (
+          <div
+            key={topic.title}
+            className="rounded-xl border border-zinc-200 p-5 dark:border-zinc-800"
           >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            <h2 className="font-semibold">{topic.title}</h2>
+            <ul className="mt-3 space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
+              {topic.items.map((item) => (
+                <li key={item}>• {item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-12 text-sm text-zinc-500">
+        Demo account: <code>demo@example.com</code> / <code>password123</code>
+      </p>
+    </main>
   );
 }

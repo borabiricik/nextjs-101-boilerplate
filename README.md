@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next.js 101 — Modern Next.js Development
 
-## Getting Started
+A hands-on boilerplate for the "Modern Next.js Development" session.
+Every topic in the curriculum exists in this codebase as **working, commented code** — no theory slides needed.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, Turbopack) · React 19 · NextAuth.js v5 (Auth.js) · SQLite (better-sqlite3) · Tailwind CSS v4 · TypeScript
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env.local   # then set AUTH_SECRET (openssl rand -base64 32)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The SQLite database (`app.db`) is created and seeded automatically on first run.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Demo account:** `demo@example.com` / `password123`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Curriculum → code map
 
-## Learn More
+### Session 1
 
-To learn more about Next.js, take a look at the following resources:
+| Topic | Where to look |
+|---|---|
+| NextAuth.js setup | `auth.ts`, `auth.config.ts`, `app/api/auth/[...nextauth]/route.ts` |
+| Credential provider | `auth.ts` → `Credentials({ authorize })` |
+| Session management | `auth.config.ts` (`session: { strategy: "jwt" }`, `jwt`/`session` callbacks), `auth()` calls in pages |
+| Middleware route protection | `proxy.ts` (Next.js 16 renamed `middleware.ts` → `proxy.ts`) + `authorized` callback in `auth.config.ts` |
+| SQLite setup | `lib/db.ts` (schema + seed) |
+| CRUD — Create & Read | Create: `app/actions/notes.ts` → `createNote` · Read: `lib/notes.ts` + `app/dashboard/page.tsx` |
+| `"use server"` directive | Top of `app/actions/*.ts`; inline version in `app/dashboard/layout.tsx` (sign-out) |
+| Form actions | `<form action={...}>` in `components/*-form.tsx` |
+| `revalidatePath()` & cache invalidation | `app/actions/notes.ts` (after every mutation) |
+| `useFormState` hook | Renamed to **`useActionState`** in React 19 — `components/login-form.tsx`, `register-form.tsx`, `note-form.tsx` |
+| Progressive enhancement | Forms submit via `<form action>` → they work even before JS loads; pending UI via `useFormStatus` in `components/submit-button.tsx` |
+| Error handling | `app/dashboard/error.tsx`, `app/demo/error/*`, `app/not-found.tsx`, expected-error-as-state in `app/actions/auth.ts` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Session 2
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Topic | Where to look |
+|---|---|
+| CRUD — Update & Delete | `app/actions/notes.ts` → `updateNote` (with `.bind`), `deleteNote`; edit page at `app/dashboard/notes/[id]/edit/page.tsx` |
+| Optimistic updates (`useOptimistic`) | `components/notes-list.tsx` (instant delete) |
+| User-based data isolation | Every query filters by `user_id`: `lib/notes.ts`, `app/actions/notes.ts`, `app/api/notes/*` |
+| API endpoints with `route.ts` | `app/api/notes/route.ts` |
+| GET, POST, PUT, DELETE | `app/api/notes/route.ts` (GET, POST) · `app/api/notes/[id]/route.ts` (GET, PUT, DELETE) |
+| Server Actions vs Route Handlers | Same DB work, two mechanisms — compare `app/actions/notes.ts` with `app/api/notes/*` (see notes below) |
+| Caching strategies | On-demand: `revalidatePath()` · Time-based (ISR): `/demo/revalidate` (`export const revalidate = 10`) |
+| Static vs Dynamic rendering | `/demo/static` (build-time) vs `/demo/dynamic` (per-request via `headers()`) — check the ○ / ƒ symbols in `npm run build` output |
+| Environment variables | `.env.local`: server-only (`AUTH_SECRET`, `DATABASE_FILE`) vs client-exposed (`NEXT_PUBLIC_APP_NAME`) |
+| Vercel deployment | See below |
+| Production optimizations | `npm run build` output: route table, static/dynamic symbols, bundle sizes |
 
-## Deploy on Vercel
+## Server Actions vs Route Handlers (cheat sheet)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+|  | Server Actions | Route Handlers |
+|---|---|---|
+| File | `"use server"` functions | `route.ts` exporting `GET`/`POST`/... |
+| Input | `FormData` (or serializable args) | HTTP `Request` (JSON, query, headers) |
+| Caller | Your own React components (`<form action>`) | Any HTTP client (mobile, webhooks, curl) |
+| Type safety | End-to-end, no API contract needed | You define the contract |
+| Best for | Mutations from your own UI | Public APIs, third-party integrations |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Try the API from the browser console while logged in:
+
+```js
+fetch("/api/notes").then(r => r.json()).then(console.log)
+fetch("/api/notes", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ title: "Created via API", content: "Hello!" }),
+}).then(r => r.json()).then(console.log)
+```
+
+## Live-demo ideas
+
+- **Optimistic updates:** add `await new Promise(r => setTimeout(r, 2000))` inside `deleteNote` — the note still disappears instantly.
+- **Loading UI:** add the same delay at the top of `app/dashboard/page.tsx` to show `loading.tsx`.
+- **Progressive enhancement:** disable JavaScript in DevTools — login and note creation still work.
+- **Data isolation:** register a second account and try opening the first user's note URL → 404.
+- **Static vs dynamic:** run `npm run build && npm start`, refresh `/demo/static` vs `/demo/dynamic`.
+- **Error boundary:** visit `/demo/error` and press the crash button.
+
+## Vercel deployment
+
+> ⚠️ Heads-up: SQLite writes to the local filesystem, which is **ephemeral** on serverless platforms. The app deploys and demos fine, but data resets between instances. This is a great talking point: for production you would swap `lib/db.ts` for a hosted database (e.g. Neon Postgres or Turso via the Vercel Marketplace) — the rest of the code stays the same.
+
+```bash
+npm i -g vercel
+vercel               # preview deployment
+vercel --prod        # production
+```
+
+Set the environment variables in the Vercel dashboard (or `vercel env add`): `AUTH_SECRET` is required.
