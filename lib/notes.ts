@@ -7,18 +7,23 @@
 import { db } from "./db";
 import type { Note } from "./definitions";
 
-export function getNotesByUser(userId: number): Note[] {
-  return db
-    .prepare(
-      "SELECT * FROM notes WHERE user_id = ? ORDER BY created_at DESC, id DESC"
-    )
-    .all(userId) as Note[];
+export async function getNotesByUser(userId: number): Promise<Note[]> {
+  const result = await db.execute({
+    sql: "SELECT * FROM notes WHERE user_id = ? ORDER BY created_at DESC, id DESC",
+    args: [userId],
+  });
+  return result.rows as unknown as Note[];
 }
 
-export function getNoteById(id: number, userId: number): Note | undefined {
+export async function getNoteById(
+  id: number,
+  userId: number
+): Promise<Note | undefined> {
   // The `AND user_id = ?` part is the isolation: even if you guess another
   // user's note id, the query returns nothing.
-  return db
-    .prepare("SELECT * FROM notes WHERE id = ? AND user_id = ?")
-    .get(id, userId) as Note | undefined;
+  const result = await db.execute({
+    sql: "SELECT * FROM notes WHERE id = ? AND user_id = ?",
+    args: [id, userId],
+  });
+  return result.rows[0] as unknown as Note | undefined;
 }

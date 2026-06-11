@@ -51,9 +51,10 @@ export async function createNote(
     return { errors, message: "Please fix the errors below." };
   }
 
-  db.prepare(
-    "INSERT INTO notes (user_id, title, content) VALUES (?, ?, ?)"
-  ).run(userId, title, content);
+  await db.execute({
+    sql: "INSERT INTO notes (user_id, title, content) VALUES (?, ?, ?)",
+    args: [userId, title, content],
+  });
 
   // === TOPIC: revalidatePath() & cache invalidation ===
   // The dashboard page is cached on the server. Without this line the user
@@ -80,13 +81,12 @@ export async function updateNote(
 
   // `AND user_id = ?` -> user-based data isolation: you can only update
   // your OWN notes, even if you know someone else's note id.
-  const result = db
-    .prepare(
-      "UPDATE notes SET title = ?, content = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ?"
-    )
-    .run(title, content, id, userId);
+  const result = await db.execute({
+    sql: "UPDATE notes SET title = ?, content = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ?",
+    args: [title, content, id, userId],
+  });
 
-  if (result.changes === 0) {
+  if (result.rowsAffected === 0) {
     return { message: "Note not found (or it does not belong to you)." };
   }
 
@@ -100,7 +100,10 @@ export async function updateNote(
 export async function deleteNote(id: number): Promise<void> {
   const userId = await requireUserId();
 
-  db.prepare("DELETE FROM notes WHERE id = ? AND user_id = ?").run(id, userId);
+  await db.execute({
+    sql: "DELETE FROM notes WHERE id = ? AND user_id = ?",
+    args: [id, userId],
+  });
 
   revalidatePath("/dashboard");
 }

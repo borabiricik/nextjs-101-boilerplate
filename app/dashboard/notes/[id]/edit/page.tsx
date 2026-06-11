@@ -22,7 +22,7 @@ export default async function EditNotePage({
   const session = await auth();
 
   // User isolation again: someone else's note id -> undefined -> 404 page.
-  const note = getNoteById(Number(id), Number(session!.user.id));
+  const note = await getNoteById(Number(id), Number(session!.user.id));
   if (!note) {
     notFound(); // renders the closest not-found.tsx
   }

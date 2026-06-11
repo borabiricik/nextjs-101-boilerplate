@@ -3,7 +3,9 @@
 A hands-on boilerplate for the "Modern Next.js Development" session.
 Every topic in the curriculum exists in this codebase as **working, commented code** — no theory slides needed.
 
-**Stack:** Next.js 16 (App Router, Turbopack) · React 19 · NextAuth.js v5 (Auth.js) · SQLite (better-sqlite3) · Tailwind CSS v4 · TypeScript
+**Stack:** Next.js 16 (App Router, Turbopack) · React 19 · NextAuth.js v5 (Auth.js) · SQLite via libSQL (local file in dev, [Turso](https://turso.tech) in production) · Tailwind CSS v4 · TypeScript
+
+**Live demo:** https://nextjs-101-boilerplate.vercel.app
 
 ## Getting started
 
@@ -84,12 +86,21 @@ fetch("/api/notes", {
 
 ## Vercel deployment
 
-> ⚠️ Heads-up: SQLite writes to the local filesystem, which is **ephemeral** on serverless platforms. The app deploys and demos fine, but data resets between instances. This is a great talking point: for production you would swap `lib/db.ts` for a hosted database (e.g. Neon Postgres or Turso via the Vercel Marketplace) — the rest of the code stays the same.
+SQLite writes to the local filesystem, which is **ephemeral** on serverless platforms — so in production the app talks to [Turso](https://turso.tech) (serverless SQLite) instead of a local file. `lib/db.ts` picks the target from env vars:
+
+| Environment | Database | Configured by |
+|---|---|---|
+| Local dev | `file:app.db` (plain SQLite file) | `DATABASE_FILE` in `.env.local` |
+| Vercel | Turso over `libsql://` | `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (auto-provisioned by the [Turso Marketplace integration](https://vercel.com/marketplace/tursocloud)) |
+
+Same SQL, same client API — only the URL changes. To reproduce the setup:
 
 ```bash
 npm i -g vercel
-vercel               # preview deployment
-vercel --prod        # production
+vercel link                                  # link/create the project
+vercel integration add tursocloud/database   # provision free Turso DB + env vars
+vercel env add AUTH_SECRET production        # paste output of: openssl rand -base64 32
+vercel deploy --prod
 ```
 
-Set the environment variables in the Vercel dashboard (or `vercel env add`): `AUTH_SECRET` is required.
+The GitHub repo is connected to the Vercel project, so every push to `main` also triggers an automatic production deployment.

@@ -4,19 +4,24 @@
 import { db } from "./db";
 import type { User } from "./definitions";
 
-export function getUserByEmail(email: string): User | undefined {
-  return db.prepare("SELECT * FROM users WHERE email = ?").get(email) as
-    | User
-    | undefined;
+export async function getUserByEmail(
+  email: string
+): Promise<User | undefined> {
+  const result = await db.execute({
+    sql: "SELECT * FROM users WHERE email = ?",
+    args: [email],
+  });
+  return result.rows[0] as unknown as User | undefined;
 }
 
-export function createUser(
+export async function createUser(
   name: string,
   email: string,
   hashedPassword: string
-): number {
-  const result = db
-    .prepare("INSERT INTO users (name, email, password) VALUES (?, ?, ?)")
-    .run(name, email, hashedPassword);
+): Promise<number> {
+  const result = await db.execute({
+    sql: "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
+    args: [name, email, hashedPassword],
+  });
   return Number(result.lastInsertRowid);
 }

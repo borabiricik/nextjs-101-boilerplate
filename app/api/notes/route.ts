@@ -14,7 +14,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { getNotesByUser } from "@/lib/notes";
+import { getNoteById, getNotesByUser } from "@/lib/notes";
 
 // --- GET /api/notes ---------------------------------------------------
 export async function GET() {
@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const notes = getNotesByUser(Number(session.user.id));
+  const notes = await getNotesByUser(Number(session.user.id));
   return NextResponse.json({ notes });
 }
 
@@ -46,13 +46,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = db
-    .prepare("INSERT INTO notes (user_id, title, content) VALUES (?, ?, ?)")
-    .run(Number(session.user.id), title, content);
+  const result = await db.execute({
+    sql: "INSERT INTO notes (user_id, title, content) VALUES (?, ?, ?)",
+    args: [Number(session.user.id), title, content],
+  });
 
-  const note = db
-    .prepare("SELECT * FROM notes WHERE id = ?")
-    .get(result.lastInsertRowid);
+  const note = await getNoteById(
+    Number(result.lastInsertRowid),
+    Number(session.user.id)
+  );
 
   return NextResponse.json({ note }, { status: 201 }); // 201 Created
 }

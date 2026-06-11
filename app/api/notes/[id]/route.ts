@@ -24,7 +24,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
   const { id } = await params;
   // getNoteById filters by user_id too -> another user's note returns 404,
   // exactly as if it did not exist. That is user-based data isolation.
-  const note = getNoteById(Number(id), Number(session.user.id));
+  const note = await getNoteById(Number(id), Number(session.user.id));
   if (!note) {
     return NextResponse.json({ error: "Note not found" }, { status: 404 });
   }
@@ -51,17 +51,16 @@ export async function PUT(request: Request, { params }: RouteContext) {
     );
   }
 
-  const result = db
-    .prepare(
-      "UPDATE notes SET title = ?, content = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ?"
-    )
-    .run(title, content, Number(id), Number(session.user.id));
+  const result = await db.execute({
+    sql: "UPDATE notes SET title = ?, content = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ?",
+    args: [title, content, Number(id), Number(session.user.id)],
+  });
 
-  if (result.changes === 0) {
+  if (result.rowsAffected === 0) {
     return NextResponse.json({ error: "Note not found" }, { status: 404 });
   }
 
-  const note = getNoteById(Number(id), Number(session.user.id));
+  const note = await getNoteById(Number(id), Number(session.user.id));
   return NextResponse.json({ note });
 }
 
@@ -73,11 +72,12 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
   }
 
   const { id } = await params;
-  const result = db
-    .prepare("DELETE FROM notes WHERE id = ? AND user_id = ?")
-    .run(Number(id), Number(session.user.id));
+  const result = await db.execute({
+    sql: "DELETE FROM notes WHERE id = ? AND user_id = ?",
+    args: [Number(id), Number(session.user.id)],
+  });
 
-  if (result.changes === 0) {
+  if (result.rowsAffected === 0) {
     return NextResponse.json({ error: "Note not found" }, { status: 404 });
   }
 

@@ -62,7 +62,7 @@ export async function register(
     return { errors, message: "Please fix the errors below." };
   }
 
-  if (getUserByEmail(email)) {
+  if (await getUserByEmail(email)) {
     return {
       errors: { email: "An account with this email already exists." },
       message: "Please fix the errors below.",
@@ -70,7 +70,7 @@ export async function register(
   }
 
   // Passwords are NEVER stored in plain text — bcrypt hashes them.
-  createUser(name, email, bcrypt.hashSync(password, 10));
+  await createUser(name, email, bcrypt.hashSync(password, 10));
 
   // Auto-login after registration, then redirect to the dashboard.
   await signIn("credentials", { email, password, redirectTo: "/dashboard" });

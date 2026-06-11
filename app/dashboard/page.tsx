@@ -17,7 +17,7 @@ export default async function DashboardPage() {
   const userId = Number(session!.user.id);
 
   // Only THIS user's notes — isolation happens in the SQL query.
-  const notes = getNotesByUser(userId);
+  const notes = await getNotesByUser(userId);
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
